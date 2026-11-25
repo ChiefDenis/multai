@@ -1,0 +1,51 @@
+app-id: io.github.ChiefDenis.Multai
+runtime: org.kde.Platform
+runtime-version: '6.10'
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.10'
+sdk: org.kde.Sdk
+command: multai
+rename-desktop-file: multai.desktop
+rename-icon: multai
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /mkspecs
+  - '*.la'
+  - '*.a'
+
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+modules:
+  - name: appstream-metainfo
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 io.github.ChiefDenis.Multai.metainfo.xml
+        /app/share/metainfo/io.github.ChiefDenis.Multai.metainfo.xml
+    sources:
+      - type: file
+        path: io.github.ChiefDenis.Multai.metainfo.xml
+
+  - name: multai
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTS=OFF
+    sources:
+      - type: git
+        url: https://github.com/ChiefDenis/multai.git
+        tag: v0.5.0
+        commit: 5a3ddca8e1a78ce3382da8b10da68b9de14c0997
+      - type: patch
+        path: appid.patch

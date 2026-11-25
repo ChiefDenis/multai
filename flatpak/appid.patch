@@ -1,0 +1,23 @@
+--- a/src/core/AppIdentity.h
++++ b/src/core/AppIdentity.h
+@@ -5,7 +5,7 @@
+ inline constexpr auto kApplicationDisplayName = "Multai";
+ inline constexpr auto kOrganizationName = "multai";
+ inline constexpr auto kOrganizationDomain = "multai.local";
+-inline constexpr auto kDesktopFileName = "multai";
+-inline constexpr auto kIconName = "multai";
++inline constexpr auto kDesktopFileName = "io.github.ChiefDenis.Multai";
++inline constexpr auto kIconName = "io.github.ChiefDenis.Multai";
+ inline constexpr auto kIconResource = ":/icons/hicolor/256x256/apps/multai.png";
+ }
+--- a/multai.desktop
++++ b/multai.desktop
+@@ -3,7 +3,7 @@
+ GenericName=AI Desktop Application
+ Comment=Multi-provider AI desktop application with browser lifecycle management
+ Exec=multai
+-Icon=multai
++Icon=io.github.ChiefDenis.Multai
+ Terminal=false
+ Type=Application
+ Categories=Network;WebBrowser;Office;

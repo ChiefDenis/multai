@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ChiefDenis.Multai</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Multai</name>
+  <summary>Multi-provider AI desktop workspace</summary>
+
+  <description>
+    <p>
+      Multai is a native desktop workspace for nine AI chat providers. Each provider
+      opens in an embedded browser page inside a Qt 6 window, and every account keeps
+      its own persistent browser profile so sessions stay signed in.
+    </p>
+    <p>
+      Pages are created only when a tab is opened. Inactive tabs are frozen, then
+      hibernated after configurable delays, and memory pressure can release the least
+      recently used background tab. Open tabs, their order and the selected tab are
+      restored after a restart.
+    </p>
+    <p>
+      Supported providers: DeepSeek, Qwen, GLM (Z.ai), Microsoft Copilot, Google
+      Gemini, Anthropic Claude, Perplexity, ChatGPT and Kimi.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.ChiefDenis.Multai.desktop</launchable>
+
+  <url type="homepage">https://github.com/ChiefDenis/multai</url>
+  <url type="bugtracker">https://github.com/ChiefDenis/multai/issues</url>
+
+  <developer id="io.github.chiefdenis">
+    <name>ChiefDenis</name>
+  </developer>
+
+  <provides>
+    <binary>multai</binary>
+  </provides>
+
+  <categories>
+    <category>Network</category>
+    <category>Chat</category>
+  </categories>
+
+  <releases>
+    <release version="0.5.0" date="2026-11-15">
+      <description>
+        <p>
+          Complete rebrand from AI Workspace to Multai with a non-destructive migration
+          of existing configuration, profiles and browser data.
+        </p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+</component>

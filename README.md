@@ -127,6 +127,39 @@ ctest --test-dir build --output-on-failure
 ./build/tests/test_settingsdialog
 ```
 
+### Flatpak
+
+The repository contains a Flatpak manifest at `flatpak/io.github.ChiefDenis.Multai.yml`.
+It builds Multai 0.5.0 from the `v0.5.0` tag against the KDE 6.10 runtime and uses
+`io.qt.qtwebengine.BaseApp` 6.10, which supplies Qt WebEngine (the KDE SDK does not
+include it).
+
+```bash
+# One-time: runtime, SDK and the Qt WebEngine base application
+flatpak install flathub org.kde.Platform//6.10 org.kde.Sdk//6.10 \
+    io.qt.qtwebengine.BaseApp//6.10
+
+# Build and install from this checkout
+flatpak-builder --user --install --force-clean build-flatpak \
+    flatpak/io.github.ChiefDenis.Multai.yml
+
+flatpak run io.github.ChiefDenis.Multai
+```
+
+`flatpak-builder` runs `appstreamcli compose` in its finish phase. Install the
+`appstream-compose` package if the command is missing on the host.
+
+Installing a prebuilt bundle (the runtime and base application must already be
+installed as above):
+
+```bash
+flatpak install multai-0.5.0-x86_64.flatpak
+```
+
+The manifest requests network and IPC access, Wayland and X11 sockets, PulseAudio
+(for voice input and audio) and DRM device access. It grants no host filesystem
+access; the runtime adds read-only access to the KDE global configuration.
+
 ## Current Implementation Status
 
 
@@ -189,6 +222,9 @@ ctest --test-dir build --output-on-failure
 
 **Packaging**:
 - RPM spec: `multai.spec` (Fedora)
+- Flatpak manifest: `flatpak/io.github.ChiefDenis.Multai.yml`
+- AppStream metadata: `flatpak/io.github.ChiefDenis.Multai.metainfo.xml`
+- Flatpak identity patch: `flatpak/appid.patch` (desktop file and icon names)
 - Desktop entry: `multai.desktop`
 - Application icon: `icons/hicolor/*/apps/multai.png` and `icons/hicolor/scalable/apps/multai.svg`
 - The icon name deliberately contains no `-`: KDE's KIconLoader strips hyphen-separated suffixes per theme, which can resolve a hyphenated name to an unrelated mimetype icon.
@@ -219,6 +255,16 @@ Browser profiles are stored in:
 ```
 
 Each profile is stored in a separate subdirectory with user-only permissions (0700).
+
+When running as a Flatpak, both locations live inside the application sandbox:
+
+```
+~/.var/app/io.github.ChiefDenis.Multai/config/multai/Multai.conf
+~/.var/app/io.github.ChiefDenis.Multai/config/multai/Multai/profiles/
+```
+
+The Flatpak and RPM installations keep separate data, so sessions from one are not
+visible to the other.
 
 
 ### Lifecycle Settings
