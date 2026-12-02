@@ -1,5 +1,5 @@
 Name:           multai
-Version:        0.5.0
+Version:        0.6.1
 Release:        1%{?dist}
 Summary:        Resource-conscious multi-provider AI desktop application
 
@@ -53,6 +53,23 @@ DESTDIR=%{buildroot} cmake --install build
 %{_datadir}/icons/hicolor/scalable/apps/multai.svg
 
 %changelog
+* Wed Dec 02 2026 Multai <noreply@localhost> - 0.6.1-1
+- Render dialogs with the application palette in light and dark themes, including
+  About, account-deletion confirmation and information message boxes
+- Apply the style sheet before the palette so platform themes such as Breeze cannot
+  leave a light theme with the dark system palette; follow live system scheme changes
+  when the theme is set to system
+- Bound each account's disposable HTTP cache to 64 MiB and fall back to a memory cache
+  when the cache directory cannot be written; keep cookies and site data in persistent
+  storage
+- Destroy WebEngine pages before releasing profiles at shutdown, saving the session
+  once and removing the profile/page destruction-order warning
+- Add regression coverage for profile cache configuration and fallback, cookie
+  persistence and isolation, dialog and icon contrast, and duplicate-free session
+  restoration
+- Extend visual QA to About, warning and information dialogs
+- Bump version to 0.6.1
+
 * Sun Nov 15 2026 Multai <noreply@localhost> - 0.5.0-1
 - Rebrand the application from AI Workspace to Multai
 - Rename the executable, package, desktop entry, icon and Qt identity to multai

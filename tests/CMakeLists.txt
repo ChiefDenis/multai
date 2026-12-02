@@ -1,4 +1,4 @@
-find_package(Qt6 REQUIRED COMPONENTS Test WebEngineWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Test WebEngineWidgets Sql)
 
 set(TEST_INCLUDE_DIRS
   ${CMAKE_BINARY_DIR}/src/core
@@ -167,6 +167,7 @@ qt_add_executable(test_recovery
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_recovery PRIVATE
@@ -201,6 +202,7 @@ add_test(NAME test_ui_polish COMMAND test_ui_polish)
 qt_add_executable(test_sidebar
   test_sidebar.cpp
   ../src/ui/Sidebar.cpp
+  ../src/ui/Theme.cpp
   ../src/ui/ToolbarIcons.cpp
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
@@ -223,6 +225,7 @@ add_test(NAME test_sidebar COMMAND test_sidebar)
 qt_add_executable(test_browserworkspace
   test_browserworkspace.cpp
   ../src/ui/BrowserWorkspace.cpp
+  ../src/ui/Theme.cpp
   ../src/ui/ToolbarIcons.cpp
   ../src/lifecycle/BrowserTab.cpp
   ../src/lifecycle/BrowserView.cpp
@@ -282,6 +285,7 @@ qt_add_executable(test_lifecycle_integration
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_lifecycle_integration PRIVATE
@@ -307,6 +311,8 @@ qt_add_executable(test_profile_isolation
 
 target_link_libraries(test_profile_isolation PRIVATE
   Qt6::Core
+  Qt6::Network
+  Qt6::Sql
   Qt6::Test
   Qt6::Widgets
   Qt6::WebEngineWidgets
@@ -355,6 +361,7 @@ qt_add_executable(test_browser_integration
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_browser_integration PRIVATE
@@ -385,6 +392,7 @@ qt_add_executable(test_memory_usage
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_memory_usage PRIVATE
@@ -415,6 +423,7 @@ qt_add_executable(test_tab_timings
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_tab_timings PRIVATE
@@ -466,6 +475,7 @@ qt_add_executable(test_auto_default_profile
   ../src/providers/Provider.cpp
   ../src/providers/ProviderRegistry.cpp
   ../src/providers/ProviderIcons.cpp
+  ../src/ui/Theme.cpp
 )
 
 target_link_libraries(test_auto_default_profile PRIVATE
@@ -484,6 +494,7 @@ set_property(TEST test_auto_default_profile PROPERTY LABELS "integration")
 qt_add_executable(test_empty_state
   test_empty_state.cpp
   ../src/ui/BrowserWorkspace.cpp
+  ../src/ui/Theme.cpp
   ../src/ui/ToolbarIcons.cpp
   ../src/lifecycle/BrowserTab.cpp
   ../src/lifecycle/BrowserView.cpp

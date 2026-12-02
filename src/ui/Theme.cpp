@@ -13,12 +13,28 @@ namespace {
 // Light theme semantic colors
 const char* kLightStyleSheet = R"(
   /* Color palette (light) */
-  QMainWindow, QDialog {
+  QMainWindow, QDialog, QMessageBox {
     background-color: #f8f9fa;
     color: #212529;
     font-size: 11pt;
     selection-background-color: #3584e4;
     selection-color: #ffffff;
+  }
+  QDialog QLabel, QMessageBox QLabel {
+    color: #212529;
+    background-color: transparent;
+  }
+  QGroupBox {
+    color: #212529;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  QDialog QFrame[frameShape="4"], QDialog QFrame[frameShape="5"],
+  QMessageBox QFrame[frameShape="4"], QMessageBox QFrame[frameShape="5"] {
+    color: #dee2e6;
+    background-color: #dee2e6;
   }
   /* Application frame */
   #appFrame {
@@ -283,7 +299,7 @@ const char* kLightStyleSheet = R"(
   }
   QPushButton:disabled {
     background-color: #f8f9fa;
-    color: #adb5bd;
+    color: #5c636a;
     border-color: #e9ecef;
   }
   QPushButton:focus {
@@ -312,6 +328,11 @@ const char* kLightStyleSheet = R"(
   }
   QPushButton[default="true"]:pressed {
     background-color: #1a5fb4;
+  }
+  QPushButton[default="true"]:disabled {
+    background-color: #e9ecef;
+    color: #6c757d;
+    border: 1px solid #dee2e6;
   }
   QCheckBox, QRadioButton {
     color: #212529;
@@ -368,6 +389,14 @@ const char* kLightStyleSheet = R"(
   QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
     border: 2px solid #3584e4;
     padding: 5px 9px;
+  }
+  QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    color: #212529;
+    border: 1px solid #dee2e6;
+    selection-background-color: #e3f2fd;
+    selection-color: #212529;
+    outline: none;
   }
   QListWidget {
     background-color: #ffffff;
@@ -462,12 +491,28 @@ const char* kLightStyleSheet = R"(
 // Dark theme semantic colors
 const char* kDarkStyleSheet = R"(
   /* Color palette (dark) */
-  QMainWindow, QDialog {
+  QMainWindow, QDialog, QMessageBox {
     background-color: #161616;
     color: #e0e0e0;
     font-size: 11pt;
     selection-background-color: #78aeed;
     selection-color: #161616;
+  }
+  QDialog QLabel, QMessageBox QLabel {
+    color: #e0e0e0;
+    background-color: transparent;
+  }
+  QGroupBox {
+    color: #e0e0e0;
+    border: 1px solid #333333;
+    border-radius: 8px;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  QDialog QFrame[frameShape="4"], QDialog QFrame[frameShape="5"],
+  QMessageBox QFrame[frameShape="4"], QMessageBox QFrame[frameShape="5"] {
+    color: #333333;
+    background-color: #333333;
   }
   /* Application frame */
   #appFrame {
@@ -732,7 +777,7 @@ const char* kDarkStyleSheet = R"(
   }
   QPushButton:disabled {
     background-color: #1e1e1e;
-    color: #5e5c64;
+    color: #88878c;
     border-color: #2a2a2a;
   }
   QPushButton:focus {
@@ -761,6 +806,11 @@ const char* kDarkStyleSheet = R"(
   }
   QPushButton[default="true"]:pressed {
     background-color: #5e9bd8;
+  }
+  QPushButton[default="true"]:disabled {
+    background-color: #242424;
+    color: #88878c;
+    border: 1px solid #333333;
   }
   QCheckBox, QRadioButton {
     color: #e0e0e0;
@@ -817,6 +867,14 @@ const char* kDarkStyleSheet = R"(
   QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
     border: 2px solid #78aeed;
     padding: 5px 9px;
+  }
+  QComboBox QAbstractItemView {
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+    border: 1px solid #333333;
+    selection-background-color: #2a3b5c;
+    selection-color: #e0e0e0;
+    outline: none;
   }
   QListWidget {
     background-color: #1e1e1e;
@@ -966,8 +1024,8 @@ Mode effectiveMode(Mode mode) {
 }
 
 QPalette paletteForMode(Mode mode) {
-  QPalette palette = QGuiApplication::palette();
-  const bool dark = mode == Mode::Dark;
+  QPalette palette;
+  const bool dark = effectiveMode(mode) == Mode::Dark;
 
   palette.setColor(QPalette::Window, QColor(dark ? "#161616" : "#f8f9fa"));
   palette.setColor(QPalette::WindowText, QColor(dark ? "#e0e0e0" : "#212529"));
@@ -976,30 +1034,43 @@ QPalette paletteForMode(Mode mode) {
   palette.setColor(QPalette::Text, QColor(dark ? "#e0e0e0" : "#212529"));
   palette.setColor(QPalette::Button, QColor(dark ? "#242424" : "#ffffff"));
   palette.setColor(QPalette::ButtonText, QColor(dark ? "#e0e0e0" : "#212529"));
+  palette.setColor(QPalette::BrightText, QColor("#ffffff"));
   palette.setColor(QPalette::Highlight, QColor(dark ? "#78aeed" : "#3584e4"));
   palette.setColor(QPalette::HighlightedText, QColor(dark ? "#161616" : "#ffffff"));
   palette.setColor(QPalette::ToolTipBase, QColor(dark ? "#242424" : "#ffffff"));
   palette.setColor(QPalette::ToolTipText, QColor(dark ? "#e0e0e0" : "#212529"));
   palette.setColor(QPalette::PlaceholderText, QColor(dark ? "#9a9a9a" : "#868e96"));
+  palette.setColor(QPalette::Link, QColor(dark ? "#78aeed" : "#1c71d8"));
+  palette.setColor(QPalette::LinkVisited, QColor(dark ? "#c061cb" : "#613583"));
+  palette.setColor(QPalette::Accent, QColor(dark ? "#78aeed" : "#3584e4"));
+  palette.setColor(QPalette::Midlight, QColor(dark ? "#242424" : "#f1f3f5"));
   palette.setColor(QPalette::Mid, QColor(dark ? "#333333" : "#dee2e6"));
   palette.setColor(QPalette::Dark, QColor(dark ? "#1e1e1e" : "#adb5bd"));
   palette.setColor(QPalette::Light, QColor(dark ? "#2a2a2a" : "#ffffff"));
+  palette.setColor(QPalette::Shadow, QColor(dark ? "#0d0d0d" : "#6c757d"));
 
+  palette.setColor(QPalette::Disabled, QPalette::Window, QColor(dark ? "#161616" : "#f8f9fa"));
   palette.setColor(QPalette::Disabled, QPalette::WindowText,
                    QColor(dark ? "#5e5c64" : "#adb5bd"));
+  palette.setColor(QPalette::Disabled, QPalette::Base, QColor(dark ? "#1e1e1e" : "#f8f9fa"));
   palette.setColor(QPalette::Disabled, QPalette::Text, QColor(dark ? "#5e5c64" : "#adb5bd"));
+  palette.setColor(QPalette::Disabled, QPalette::Button, QColor(dark ? "#1e1e1e" : "#f8f9fa"));
   palette.setColor(QPalette::Disabled, QPalette::ButtonText,
                    QColor(dark ? "#5e5c64" : "#adb5bd"));
   palette.setColor(QPalette::Disabled, QPalette::Highlight,
                    QColor(dark ? "#2a2a2a" : "#e9ecef"));
   palette.setColor(QPalette::Disabled, QPalette::HighlightedText,
                    QColor(dark ? "#5e5c64" : "#adb5bd"));
+  palette.setColor(QPalette::Disabled, QPalette::Link,
+                   QColor(dark ? "#5e7ea3" : "#6c757d"));
   return palette;
 }
 
 void applyTheme(const QString& themeName) {
   if (qApp) {
     const Mode mode = effectiveMode(modeFromString(themeName));
+    // Platform themes (for example Breeze) reset the application palette when a
+    // style sheet is applied, so the palette must be installed afterwards.
     qApp->setStyleSheet(styleSheetForMode(mode));
     qApp->setPalette(paletteForMode(mode));
   }

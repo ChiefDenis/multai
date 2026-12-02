@@ -5,6 +5,7 @@
 #include "providers/Provider.h"
 #include "providers/ProviderIcons.h"
 #include "providers/ProviderRegistry.h"
+#include "ui/Theme.h"
 #include "ui/ToolbarIcons.h"
 
 #include <QGridLayout>
@@ -37,7 +38,9 @@ void BrowserWorkspace::setupEmptyState() {
   // App identity
   m_emptyStateFolderIconLabel = new QLabel(m_emptyStateWidget);
   m_emptyStateFolderIconLabel->setObjectName("emptyStateFolderIcon");
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark =
+      Theme::effectiveMode(Theme::modeFromString(SettingsManager::instance()->theme())) ==
+      Theme::Mode::Dark;
   m_emptyStateFolderIconLabel->setPixmap(ToolbarIcons::folderIcon(isDark).pixmap(48, 48));
   m_emptyStateFolderIconLabel->setAlignment(Qt::AlignCenter);
   layout->addWidget(m_emptyStateFolderIconLabel);
@@ -219,7 +222,8 @@ void BrowserWorkspace::updateEmptyState() {
 }
 
 void BrowserWorkspace::updateTheme(const QString& theme) {
-  const bool isDark = (theme == "dark");
+  const bool isDark =
+      Theme::effectiveMode(Theme::modeFromString(theme)) == Theme::Mode::Dark;
   if (m_emptyStateFolderIconLabel) {
     m_emptyStateFolderIconLabel->setPixmap(ToolbarIcons::folderIcon(isDark).pixmap(48, 48));
   }

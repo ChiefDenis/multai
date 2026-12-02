@@ -23,6 +23,7 @@ public:
 
   QWebEngineProfile* webEngineProfile();
   bool isLive() const { return m_webEngineProfile != nullptr; }
+  void releaseWebEngineProfile();
 
   int refCount() const { return m_refCount; }
   void ref();

@@ -1,5 +1,6 @@
 #include "ProfileManagementDialog.h"
 #include "Profile.h"
+#include "ThemedMessageBox.h"
 #include "profiles/ProfileManager.h"
 #include "providers/Provider.h"
 #include "providers/ProviderRegistry.h"
@@ -12,7 +13,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -142,7 +142,7 @@ void ProfileManagementDialog::onDelete() {
     return;
   }
 
-  const auto answer = QMessageBox::question(
+  const auto answer = ThemedMessageBox::question(
       this, "Delete Account",
       QString("Delete the account \"%1\" and its browser data?").arg(profile->name()),
       QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
@@ -151,8 +151,8 @@ void ProfileManagementDialog::onDelete() {
   }
 
   if (!ProfileManager::instance()->deleteProfile(profile)) {
-    QMessageBox::warning(this, "Delete Account",
-                         "This account is currently in use by an open tab.");
+    ThemedMessageBox::warning(this, "Delete Account",
+                              "This account is currently in use by an open tab.");
     return;
   }
 

@@ -218,7 +218,7 @@ access; the runtime adds read-only access to the KDE global configuration.
   test_migration
 - Performance (3): test_memory_usage, test_tab_timings, test_profile_growth
 
-**Version**: 0.5.0
+**Version**: 0.6.1
 
 **Packaging**:
 - RPM spec: `multai.spec` (Fedora)
@@ -229,6 +229,34 @@ access; the runtime adds read-only access to the KDE global configuration.
 - Application icon: `icons/hicolor/*/apps/multai.png` and `icons/hicolor/scalable/apps/multai.svg`
 - The icon name deliberately contains no `-`: KDE's KIconLoader strips hyphen-separated suffixes per theme, which can resolve a hyphenated name to an unrelated mimetype icon.
 
+## Release Notes
+
+### 0.6.1 (2026-12-02)
+
+- Dialogs now use the application palette in both themes: the About dialog and
+  account-deletion confirmations render readable light and dark surfaces, links and
+  buttons.
+- Theme application order fixed for platform themes such as KDE Breeze. A light theme
+  now stays light even when the desktop colour scheme is dark, and the application
+  follows live system scheme changes while set to `system`.
+- Each account's disposable HTTP cache is bounded to 64 MiB. If the cache directory
+  cannot be written, the profile falls back to an in-memory cache instead of failing;
+  cookies, local storage and site data remain in persistent storage.
+- Shutdown destroys WebEngine pages before releasing profiles, saves the session once,
+  and no longer emits the profile/page destruction-order warning.
+- Regression tests added for profile cache limits and fallback, cookie persistence and
+  isolation, dialog and icon contrast, and duplicate-free session restoration.
+- Visual QA now covers About, warning and information dialogs in light and dark.
+
+### 0.5.0 (2026-11-15)
+
+- Rebrand from AI Workspace to Multai: executable, package, desktop entry, icons, Qt
+  identity, settings and profile roots.
+- One-time, non-destructive migration of existing settings, profiles and WebEngine data.
+- Existing icon artwork retained under the hyphen-free `multai` icon name.
+
+The Flatpak manifest remains pinned to the `v0.5.0` tag; a Flatpak build of 0.6.1
+requires a corresponding tag and manifest update.
 
 Once packaged, installation will be:
 

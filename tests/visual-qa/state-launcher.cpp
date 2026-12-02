@@ -10,9 +10,11 @@
 #include "Sidebar.h"
 #include "TabStore.h"
 #include "Theme.h"
+#include "ThemedMessageBox.h"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -371,7 +373,17 @@ void configureAccountDialog(ProfileManagementDialog* dialog) {
           "Account dialog has no profiles to display");
 }
 
-void runState(MainWindow* window, int state, ProfileManagementDialog** dialogOut) {
+void showExposedDialog(QDialog* dialog, const QString& label) {
+  dialog->show();
+  dialog->raise();
+  dialog->activateWindow();
+  require(waitUntil([dialog]() { return isExposed(dialog); }, 10000),
+          label + " did not become visible/exposed");
+  require(dialog->isVisible(), label + " is not visible");
+  QApplication::processEvents();
+}
+
+void runState(MainWindow* window, int state, QDialog** dialogOut, QString* dialogNameOut) {
   BrowserWorkspace* workspace = window->workspaceForTest();
   Sidebar* sidebar = window->sidebarForTest();
 
@@ -426,13 +438,9 @@ void runState(MainWindow* window, int state, ProfileManagementDialog** dialogOut
       auto* dialog = new ProfileManagementDialog(window);
       dialog->setAttribute(Qt::WA_DeleteOnClose);
       configureAccountDialog(dialog);
-      dialog->show();
-      dialog->raise();
-      dialog->activateWindow();
-      require(waitUntil([dialog]() { return isExposed(dialog); }, 10000),
-              "Account dialog did not become visible/exposed");
-      require(dialog->isVisible(), "Account dialog is not visible");
+      showExposedDialog(dialog, "Account dialog");
       *dialogOut = dialog;
+      *dialogNameOut = "06-account-management";
       break;
     }
 
@@ -445,6 +453,38 @@ void runState(MainWindow* window, int state, ProfileManagementDialog** dialogOut
       verifyRestoredSession(window);
       require(!sidebar->isCollapsed(), "Restored session capture expects an expanded sidebar");
       break;
+
+    case 8: {
+      auto* dialog = ThemedMessageBox::createAboutBox(
+          window, "About Multai", MainWindow::aboutDialogText());
+      dialog->setAttribute(Qt::WA_DeleteOnClose);
+      showExposedDialog(dialog, "About dialog");
+      *dialogOut = dialog;
+      *dialogNameOut = "09-about-dialog";
+      break;
+    }
+
+    case 9: {
+      auto* dialog = ThemedMessageBox::createStandardBox(
+          QMessageBox::Warning, window, "Delete Account",
+          "This account is currently in use by an open tab.");
+      dialog->setAttribute(Qt::WA_DeleteOnClose);
+      showExposedDialog(dialog, "Warning dialog");
+      *dialogOut = dialog;
+      *dialogNameOut = "10-warning-dialog";
+      break;
+    }
+
+    case 10: {
+      auto* dialog = ThemedMessageBox::createStandardBox(
+          QMessageBox::Information, window, "Multai Information",
+          "Session metadata and persistent profile storage are active.");
+      dialog->setAttribute(Qt::WA_DeleteOnClose);
+      showExposedDialog(dialog, "Information dialog");
+      *dialogOut = dialog;
+      *dialogNameOut = "11-information-dialog";
+      break;
+    }
 
     default:
       fail(QString("Unknown visual QA state index: %1").arg(state));
@@ -502,10 +542,11 @@ int main(int argc, char* argv[]) {
 
   if (argc < 4) {
     std::fprintf(stderr,
-                 "Usage: %s <state 0-7> <light|dark> <output-dir>\n"
+                 "Usage: %s <state 0-10> <light|dark> <output-dir>\n"
                  "       %s prepare <output-dir>\n"
                  "States: 0 initial, 1 active, 2 multiple, 3 collapsed, 4 empty,\n"
-                 "        5 accounts, 6 provider-strip-end, 7 restored-session\n",
+                 "        5 accounts, 6 provider-strip-end, 7 restored-session,\n"
+                 "        8 about, 9 warning, 10 information\n",
                  argv[0], argv[0]);
     return 1;
   }
@@ -537,16 +578,17 @@ int main(int argc, char* argv[]) {
           "Main window did not reach the requested capture size");
   QApplication::processEvents();
 
-  ProfileManagementDialog* dialog = nullptr;
-  runState(window, state, &dialog);
+  QDialog* dialog = nullptr;
+  QString dialogName;
+  runState(window, state, &dialog, &dialogName);
 
   if (dialog) {
     const QPixmap shot = dialog->grab();
-    require(!shot.isNull(), "Account dialog capture failed");
+    require(!shot.isNull(), dialogName + " capture failed");
     require(shot.size() == dialog->size() * dialog->devicePixelRatioF(),
-            "Account dialog capture size does not match the dialog");
-    require(hasRenderedContent(shot), "Account dialog capture is blank");
-    savePixmap(shot, QString("%1-%2.png").arg("06-account-management", theme));
+            dialogName + " capture size does not match the dialog");
+    require(hasRenderedContent(shot), dialogName + " capture is blank");
+    savePixmap(shot, QString("%1-%2.png").arg(dialogName, theme));
     dialog->close();
   } else {
     QPixmap shot;

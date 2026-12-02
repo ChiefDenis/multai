@@ -15,12 +15,21 @@
 #include "BrowserWorkspace.h"
 #include "MainWindow.h"
 #include "ProfileManagementDialog.h"
+#include "ProfileSelectionDialog.h"
 #include "Provider.h"
 #include "ProviderRegistry.h"
+#include "ProviderSelectionDialog.h"
+#include "SettingsDialog.h"
 #include "SettingsManager.h"
 #include "Sidebar.h"
 #include "TabStore.h"
 #include "Theme.h"
+#include "ThemedMessageBox.h"
+#include "ToolbarIcons.h"
+
+#include <QPushButton>
+#include <cmath>
+#include <memory>
 
 namespace {
 
@@ -67,6 +76,36 @@ int opaquePixelCount(const QPixmap& pixmap) {
   return count;
 }
 
+double channelLinear(int channel) {
+  const double c = channel / 255.0;
+  return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+double relativeLuminance(const QColor& c) {
+  return 0.2126 * channelLinear(c.red()) + 0.7152 * channelLinear(c.green()) +
+         0.0722 * channelLinear(c.blue());
+}
+
+double contrastRatio(const QColor& a, const QColor& b) {
+  const double l1 = relativeLuminance(a);
+  const double l2 = relativeLuminance(b);
+  return (qMax(l1, l2) + 0.05) / (qMin(l1, l2) + 0.05);
+}
+
+int minIconLuminance(const QPixmap& pixmap) {
+  const QImage image = pixmap.toImage();
+  int minimum = 255;
+  for (int y = 0; y < image.height(); ++y) {
+    for (int x = 0; x < image.width(); ++x) {
+      const QColor colour = image.pixelColor(x, y);
+      if (colour.alpha() > 24) {
+        minimum = qMin(minimum, colour.lightness());
+      }
+    }
+  }
+  return minimum;
+}
+
 }  // namespace
 
 class TestVisualCorrections : public QObject {
@@ -92,6 +131,8 @@ private slots:
   void testTabSelectionVisualState();
   void testAccountDialogVisibleAndCapturable();
   void testScreenshotStateConfiguration();
+  void testExpandedSidebarSettingsAndBackIconContrast();
+  void testDialogsContrastLightAndDark();
 };
 
 void TestVisualCorrections::initTestCase() {
@@ -547,6 +588,191 @@ void TestVisualCorrections::testScreenshotStateConfiguration() {
   window.expandSidebarForTest();
   QVERIFY(!sidebar->isCollapsed());
   QVERIFY(!sidebar->collapsedRailForTest()->isVisible());
+}
+
+void TestVisualCorrections::testExpandedSidebarSettingsAndBackIconContrast() {
+  SettingsManager::instance()->setTheme("light");
+  Theme::applyTheme("light");
+
+  MainWindow window;
+  window.resize(1100, 720);
+  window.show();
+  QApplication::processEvents();
+
+  Sidebar* sidebar = window.sidebarForTest();
+  QVERIFY(sidebar != nullptr);
+  QToolButton* backBtn = sidebar->expandedCollapseButtonForTest();
+  QToolButton* settingsBtn = sidebar->expandedSettingsButtonForTest();
+  QToolButton* collapsedExpandBtn = sidebar->collapsedExpandButtonForTest();
+  QToolButton* collapsedSettingsBtn = sidebar->collapsedSettingsButtonForTest();
+
+  QVERIFY(backBtn != nullptr);
+  QVERIFY(settingsBtn != nullptr);
+  QVERIFY(collapsedExpandBtn != nullptr);
+  QVERIFY(collapsedSettingsBtn != nullptr);
+  QVERIFY(backBtn != collapsedExpandBtn);
+  QVERIFY(settingsBtn != collapsedSettingsBtn);
+
+  // Switch via SettingsManager::setTheme to verify live settingChanged handling.
+  SettingsManager::instance()->setTheme("dark");
+  QApplication::processEvents();
+
+  QWidget* bottomSection = backBtn->parentWidget();
+  QVERIFY(bottomSection != nullptr);
+  QPixmap darkBottomGrab = bottomSection->grab();
+  QPixmap darkBackGrab = darkBottomGrab.copy(backBtn->geometry());
+  QPixmap darkSettingsGrab = darkBottomGrab.copy(settingsBtn->geometry());
+  QVERIFY(!darkBackGrab.isNull());
+  QVERIFY(!darkSettingsGrab.isNull());
+
+  const QColor darkBg = darkBackGrab.toImage().pixelColor(1, 1);
+  QVERIFY2(darkBg.lightness() < 60,
+           qPrintable(QString("Expanded bottom bar is not dark: %1").arg(darkBg.name())));
+  QVERIFY2(maxIconLuminance(darkBackGrab) > 180,
+           "Expanded Back icon has poor contrast in dark mode");
+  QVERIFY2(maxIconLuminance(darkSettingsGrab) > 180,
+           "Expanded Settings icon has poor contrast in dark mode");
+
+  // Disabled state must remain legible and distinct.
+  backBtn->setEnabled(false);
+  settingsBtn->setEnabled(false);
+  QApplication::processEvents();
+  QPixmap darkDisabledGrab = bottomSection->grab();
+  QVERIFY2(maxIconLuminance(darkDisabledGrab.copy(backBtn->geometry())) > 100,
+           "Disabled Back icon has too little contrast in dark mode");
+  QVERIFY2(maxIconLuminance(darkDisabledGrab.copy(settingsBtn->geometry())) > 100,
+           "Disabled Settings icon has too little contrast in dark mode");
+  backBtn->setEnabled(true);
+  settingsBtn->setEnabled(true);
+
+  // Switch back to light mode and verify expanded icons update again.
+  SettingsManager::instance()->setTheme("light");
+  QApplication::processEvents();
+  QPixmap lightBottomGrab = bottomSection->grab();
+  QPixmap lightBackGrab = lightBottomGrab.copy(backBtn->geometry());
+  QPixmap lightSettingsGrab = lightBottomGrab.copy(settingsBtn->geometry());
+  const QColor lightBg = lightBackGrab.toImage().pixelColor(1, 1);
+  QVERIFY2(lightBg.lightness() > 210,
+           qPrintable(QString("Expanded bottom bar is not light: %1").arg(lightBg.name())));
+  QVERIFY2(minIconLuminance(lightBackGrab) < 70,
+           "Expanded Back icon has poor contrast in light mode");
+  QVERIFY2(minIconLuminance(lightSettingsGrab) < 70,
+           "Expanded Settings icon has poor contrast in light mode");
+
+  // Verify ToolbarIcons states directly.
+  for (bool dark : {false, true}) {
+    for (const QIcon& icon : {ToolbarIcons::backIcon(dark), ToolbarIcons::settingsIcon(dark),
+                              ToolbarIcons::forwardIcon(dark)}) {
+      const QPixmap normalPm = icon.pixmap(20, 20, QIcon::Normal);
+      const QPixmap activePm = icon.pixmap(20, 20, QIcon::Active);
+      const QPixmap disabledPm = icon.pixmap(20, 20, QIcon::Disabled);
+      QVERIFY(opaquePixelCount(normalPm) > 10);
+      QVERIFY(opaquePixelCount(activePm) > 10);
+      QVERIFY(opaquePixelCount(disabledPm) > 10);
+      if (dark) {
+        QVERIFY(maxIconLuminance(normalPm) > 180);
+        QVERIFY(maxIconLuminance(activePm) > 200);
+        QVERIFY(maxIconLuminance(disabledPm) > 100);
+      } else {
+        QVERIFY(minIconLuminance(normalPm) < 70);
+        QVERIFY(minIconLuminance(activePm) < 70);
+        QVERIFY(minIconLuminance(disabledPm) < 150);
+      }
+    }
+  }
+}
+
+void TestVisualCorrections::testDialogsContrastLightAndDark() {
+  MainWindow window;
+  window.resize(1000, 700);
+  window.show();
+  QApplication::processEvents();
+
+  const auto checkDialog = [](QDialog* dialog, const QString& name, bool dark) {
+    dialog->show();
+    QApplication::processEvents();
+
+    const QPixmap shot = dialog->grab();
+    QVERIFY2(!shot.isNull(), qPrintable(name + " grab failed"));
+    const QColor bg = shot.toImage().pixelColor(2, 2);
+    if (dark) {
+      QVERIFY2(bg.lightness() < 60,
+               qPrintable(QString("%1 background is not dark: %2").arg(name, bg.name())));
+    } else {
+      QVERIFY2(bg.lightness() > 210,
+               qPrintable(QString("%1 background is not light: %2").arg(name, bg.name())));
+    }
+
+    const QColor linkColor = dialog->palette().color(QPalette::Link);
+    QVERIFY2(contrastRatio(linkColor, bg) >= 4.5,
+             qPrintable(QString("%1 link contrast too low: %2 on %3")
+                            .arg(name, linkColor.name(), bg.name())));
+
+    for (QLabel* lbl : dialog->findChildren<QLabel*>()) {
+      if (!lbl->isVisible() || lbl->text().isEmpty()) {
+        continue;
+      }
+      const QColor fg = lbl->palette().color(QPalette::WindowText);
+      QVERIFY2(contrastRatio(fg, bg) >= 7.0,
+               qPrintable(QString("%1 label '%2' low contrast: %3 on %4")
+                              .arg(name, lbl->text().left(24), fg.name(), bg.name())));
+      const QPixmap lpm = lbl->grab();
+      QVERIFY(!lpm.isNull());
+      if (dark) {
+        QVERIFY2(maxIconLuminance(lpm) > 170,
+                 qPrintable(QString("%1 label '%2' rendered dark text on dark bg")
+                                .arg(name, lbl->text().left(24))));
+      } else {
+        QVERIFY2(minIconLuminance(lpm) < 90,
+                 qPrintable(QString("%1 label '%2' rendered light text on light bg")
+                                .arg(name, lbl->text().left(24))));
+      }
+    }
+
+    for (QPushButton* btn : dialog->findChildren<QPushButton*>()) {
+      if (!btn->isVisible() || !btn->isEnabled()) {
+        continue;
+      }
+      const QColor btnBg = btn->palette().color(QPalette::Button);
+      const QColor btnFg = btn->palette().color(QPalette::ButtonText);
+      QVERIFY2(contrastRatio(btnFg, btnBg) >= 4.5,
+               qPrintable(QString("%1 button '%2' low contrast: %3 on %4")
+                              .arg(name, btn->text(), btnFg.name(), btnBg.name())));
+    }
+  };
+
+  for (const QString& theme : {QString("light"), QString("dark")}) {
+    const bool dark = (theme == "dark");
+    SettingsManager::instance()->setTheme(theme);
+    Theme::applyTheme(theme);
+    QApplication::processEvents();
+
+    std::unique_ptr<ThemedMessageBox> aboutBox(
+        ThemedMessageBox::createAboutBox(&window, "About Multai", MainWindow::aboutDialogText()));
+    checkDialog(aboutBox.get(), "About-" + theme, dark);
+
+    std::unique_ptr<ThemedMessageBox> warnBox(ThemedMessageBox::createStandardBox(
+        QMessageBox::Warning, &window, "Delete Account",
+        "This account is currently in use by an open tab."));
+    checkDialog(warnBox.get(), "Warning-" + theme, dark);
+
+    std::unique_ptr<ThemedMessageBox> infoBox(ThemedMessageBox::createStandardBox(
+        QMessageBox::Information, &window, "Multai Information",
+        "Session metadata and persistent profile storage are active."));
+    checkDialog(infoBox.get(), "Information-" + theme, dark);
+
+    SettingsDialog settingsDlg(&window);
+    checkDialog(&settingsDlg, "Settings-" + theme, dark);
+
+    ProfileManagementDialog profileMgmtDlg(&window);
+    checkDialog(&profileMgmtDlg, "ProfileMgmt-" + theme, dark);
+
+    ProfileSelectionDialog profileSelDlg("deepseek", "DeepSeek", &window);
+    checkDialog(&profileSelDlg, "ProfileSel-" + theme, dark);
+
+    ProviderSelectionDialog providerSelDlg(&window);
+    checkDialog(&providerSelDlg, "ProviderSel-" + theme, dark);
+  }
 }
 
 int main(int argc, char* argv[]) {

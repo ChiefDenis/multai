@@ -48,8 +48,16 @@ public:
   QScrollArea* collapsedTabScrollAreaForTest() const { return m_collapsedTabScrollArea; }
   QWidget* collapsedTabContainerForTest() const { return m_collapsedTabContainer; }
   const QMap<QString, QToolButton*>& collapsedTabButtonsForTest() const { return m_collapsedTabButtons; }
-  QToolButton* collapseButtonForTest() const { return m_collapseButton; }
-  QToolButton* settingsButtonForTest() const { return m_settingsButton; }
+  QToolButton* collapseButtonForTest() const {
+    return m_collapsed ? m_collapsedExpandButton : m_collapseButton;
+  }
+  QToolButton* settingsButtonForTest() const {
+    return m_collapsed ? m_collapsedSettingsButton : m_settingsButton;
+  }
+  QToolButton* expandedCollapseButtonForTest() const { return m_collapseButton; }
+  QToolButton* expandedSettingsButtonForTest() const { return m_settingsButton; }
+  QToolButton* collapsedExpandButtonForTest() const { return m_collapsedExpandButton; }
+  QToolButton* collapsedSettingsButtonForTest() const { return m_collapsedSettingsButton; }
   QWidget* expandedContainerForTest() const { return m_expandedContainer; }
 
 signals:
@@ -89,6 +97,8 @@ private:
   QListWidget* m_tabList;
   QToolButton* m_collapseButton;
   QToolButton* m_settingsButton;
+  QToolButton* m_collapsedExpandButton;
+  QToolButton* m_collapsedSettingsButton;
 
   QMap<QString, QListWidgetItem*> m_tabItems;
   QMap<QString, QString> m_tabIdToProviderId;

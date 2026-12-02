@@ -37,6 +37,18 @@ bool ProfileStorage::createProfileDirectory(const QString& fullId) {
   return setPermissions(profilePath(fullId));
 }
 
+bool ProfileStorage::ensureSubdirectory(const QString& fullId, const QString& name) {
+  if (!createProfileDirectory(fullId)) {
+    return false;
+  }
+  const QString subPath = profilePath(fullId) + "/" + name;
+  QDir dir;
+  if (!dir.mkpath(subPath)) {
+    return false;
+  }
+  return setPermissions(subPath);
+}
+
 bool ProfileStorage::deleteProfileDirectory(const QString& fullId) {
   QDir dir(profilePath(fullId));
   if (!dir.exists()) {

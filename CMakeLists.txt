@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.31)
 
 option(BUILD_TESTS "Build tests" ON)
 
-project(Multai VERSION 0.5.0 LANGUAGES CXX)
+project(Multai VERSION 0.6.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,6 +33,7 @@ set(LIB_SOURCES
     src/ui/ProfileManagementDialog.cpp
     src/ui/SettingsDialog.cpp
     src/ui/Theme.cpp
+    src/ui/ThemedMessageBox.cpp
     src/ui/ToolbarIcons.cpp
     src/profiles/ProfileManager.cpp
     src/profiles/ProfileStorage.cpp
@@ -83,6 +84,8 @@ set(PROJECT_HEADERS
     src/ui/ProfileManagementDialog.h
     src/ui/SettingsDialog.h
     src/ui/Theme.h
+    src/ui/ThemedDialog.h
+    src/ui/ThemedMessageBox.h
     src/ui/ToolbarIcons.h
     src/profiles/ProfileManager.h
     src/profiles/ProfileStorage.h

@@ -23,6 +23,7 @@ public:
 
   bool renameProfile(Profile* profile, const QString& name);
   bool deleteProfile(Profile* profile);
+  void releaseWebEngineProfiles();
 
   static QString accountIdFromName(const QString& name);
 

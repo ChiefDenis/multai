@@ -3,10 +3,13 @@
 #include <QApplication>
 #include <QDir>
 #include <QLabel>
+#include <QListWidget>
+#include <QSet>
 #include <QStandardPaths>
 #include <QToolButton>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QWebEngineView>
 
 #include "BrowserTab.h"
 #include "BrowserWorkspace.h"
@@ -38,6 +41,7 @@ private slots:
   void testMissingProviderIsSkipped();
   void testSessionRecordsContainNoCredentials();
   void testShutdownDuringLoadKeepsSession();
+  void testNoDuplicateTabsOrPagesAfterRestoration();
 
 private:
   void clearProfiles();
@@ -373,6 +377,48 @@ void TestSessionRestore::testShutdownDuringLoadKeepsSession() {
   QCOMPARE(restored.size(), 2);
   QCOMPARE(restored.at(0).providerId(), QString("deepseek"));
   QCOMPARE(restored.at(1).providerId(), QString("qwen"));
+}
+
+void TestSessionRestore::testNoDuplicateTabsOrPagesAfterRestoration() {
+  QList<TabMetadata> tabs;
+  tabs.append(TabMetadata("deepseek", "default", QUrl("https://chat.deepseek.com/")));
+  tabs.append(TabMetadata("qwen", "default", QUrl("https://chat.qwen.ai/")));
+  tabs.append(TabMetadata("chatgpt", "default", QUrl("https://chatgpt.com/")));
+  TabStore::save(tabs, 1);
+
+  {
+    MainWindow window;
+    window.show();
+    QApplication::processEvents();
+
+    BrowserWorkspace* workspace = window.workspaceForTest();
+    Sidebar* sidebar = window.sidebarForTest();
+    QCOMPARE(workspace->tabCount(), 3);
+    QCOMPARE(sidebar->tabListForTest()->count(), 3);
+
+    const QStringList ids = workspace->tabIds();
+    QSet<QString> uniqueIds(ids.begin(), ids.end());
+    QCOMPARE(uniqueIds.size(), 3);
+
+    QSet<BrowserTab*> uniqueTabs;
+    int createdPageCount = 0;
+    for (const QString& id : ids) {
+      BrowserTab* tab = workspace->tabById(id);
+      QVERIFY(tab != nullptr);
+      uniqueTabs.insert(tab);
+      if (tab->pageCreated()) {
+        ++createdPageCount;
+      }
+    }
+    QCOMPARE(uniqueTabs.size(), 3);
+    QCOMPARE(createdPageCount, 1);
+    QCOMPARE(workspace->findChildren<QWebEngineView*>().size(), 1);
+    QCOMPARE(workspace->currentTabId(), ids[1]);
+    QVERIFY(workspace->tabById(ids[1])->pageCreated());
+
+    window.close();
+    QApplication::processEvents();
+  }
 }
 
 int main(int argc, char* argv[]) {

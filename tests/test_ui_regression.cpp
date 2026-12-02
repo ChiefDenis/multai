@@ -290,7 +290,7 @@ void TestUIRegression::testDesktopFileHasStartupWMClass() {
 
 void TestUIRegression::testRuntimeVersion() {
   // Test the compile-time version macro matches expected
-  QCOMPARE(QString(MULTAI_VERSION), QString("0.5.0"));
+  QCOMPARE(QString(MULTAI_VERSION), QString("0.6.1"));
   // Test that the version header was generated correctly
   QVERIFY(!QString(MULTAI_VERSION).isEmpty());
 }
@@ -304,8 +304,8 @@ void TestUIRegression::testAboutDialogVersion() {
                               "<a href=\"https://github.com/ChiefDenis/\">GitHub</a>")
                           .arg(version);
   
-  QVERIFY(aboutText.contains("Multai 0.5.0"));
-  QVERIFY(aboutText.contains("<b>Multai 0.5.0</b>"));
+  QVERIFY(aboutText.contains("Multai 0.6.1"));
+  QVERIFY(aboutText.contains("<b>Multai 0.6.1</b>"));
 }
 
 void TestUIRegression::testAboutDialogDeveloperLink() {
@@ -319,7 +319,7 @@ void TestUIRegression::testAboutDialogDeveloperLink() {
   
   QVERIFY(aboutText.contains("https://github.com/ChiefDenis/"));
   QVERIFY(aboutText.contains("GitHub"));
-  QVERIFY(aboutText.contains("Multai 0.5.0"));
+  QVERIFY(aboutText.contains("Multai 0.6.1"));
 }
 
 void TestUIRegression::testCollapsedRailShowsOpenTabs() {
@@ -491,12 +491,12 @@ void TestUIRegression::testDesktopFileIconValue() {
 }
 
 void TestUIRegression::testQtDesktopFileIdentity() {
-  QCOMPARE(QString(MULTAI_VERSION), QString("0.5.0"));
+  QCOMPARE(QString(MULTAI_VERSION), QString("0.6.1"));
   QVERIFY(!QString(MULTAI_VERSION).isEmpty());
 
   QCOMPARE(MULTAI_VERSION_MAJOR, 0);
-  QCOMPARE(MULTAI_VERSION_MINOR, 5);
-  QCOMPARE(MULTAI_VERSION_PATCH, 0);
+  QCOMPARE(MULTAI_VERSION_MINOR, 6);
+  QCOMPARE(MULTAI_VERSION_PATCH, 1);
   QString tweak = QString(MULTAI_VERSION_TWEAK);
   QVERIFY(tweak == "0" || tweak.isEmpty());
 }

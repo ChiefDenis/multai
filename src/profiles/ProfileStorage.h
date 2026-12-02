@@ -14,6 +14,7 @@ public:
   QStringList listProfileIds() const;
 
   bool createProfileDirectory(const QString& fullId);
+  bool ensureSubdirectory(const QString& fullId, const QString& name);
   bool deleteProfileDirectory(const QString& fullId);
   bool profileExists(const QString& fullId) const;
 

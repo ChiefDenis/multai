@@ -71,9 +71,11 @@ private:
   QLabel* m_statusBadgeLabel;
   int m_tabCounter;
   bool m_restoringSession;
+  bool m_shuttingDown;
   BrowserTab* m_currentTab;
 
 public:
+  static QString aboutDialogText();
   // Visual QA test hooks
   Sidebar* sidebarForTest() const { return m_sidebar; }
   BrowserWorkspace* workspaceForTest() const { return m_workspace; }

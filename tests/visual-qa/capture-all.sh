@@ -21,6 +21,8 @@ rm -f "${OUT_DIR}"/01-initial-*.png "${OUT_DIR}"/02-active-workspace-*.png \
       "${OUT_DIR}"/03-multiple-tabs-*.png "${OUT_DIR}"/04-sidebar-collapsed-*.png \
       "${OUT_DIR}"/05-empty-workspace-*.png "${OUT_DIR}"/06-account-management-*.png \
       "${OUT_DIR}"/07-provider-strip-end-*.png "${OUT_DIR}"/08-restored-session-*.png \
+      "${OUT_DIR}"/09-about-dialog-*.png "${OUT_DIR}"/10-warning-dialog-*.png \
+      "${OUT_DIR}"/11-information-dialog-*.png \
       "${OUT_DIR}"/contact-sheet.png "${OUT_DIR}"/session-meta.json
 
 capture() {
@@ -43,6 +45,9 @@ states=(
   "4:05-empty-workspace"
   "5:06-account-management"
   "6:07-provider-strip-end"
+  "8:09-about-dialog"
+  "9:10-warning-dialog"
+  "10:11-information-dialog"
 )
 
 for entry in "${states[@]}"; do
@@ -89,6 +94,9 @@ states = [
     "06-account-management",
     "07-provider-strip-end",
     "08-restored-session",
+    "09-about-dialog",
+    "10-warning-dialog",
+    "11-information-dialog",
 ]
 
 for theme in ("light", "dark"):
@@ -111,12 +119,13 @@ if command -v montage >/dev/null 2>&1; then
   args=()
   for name in 01-initial 02-active-workspace 03-multiple-tabs 04-sidebar-collapsed \
               05-empty-workspace 06-account-management 07-provider-strip-end \
-              08-restored-session; do
+              08-restored-session 09-about-dialog 10-warning-dialog \
+              11-information-dialog; do
     args+=(-label "${name} (light)" "${SHEET_DIR}/${name}-light.png")
     args+=(-label "${name} (dark)" "${SHEET_DIR}/${name}-dark.png")
   done
   montage "${args[@]}" \
-    -tile 2x8 -geometry 640x360+8+8 -background "#202020" -fill "#f0f0f0" \
+    -tile 2x11 -geometry 640x360+8+8 -background "#202020" -fill "#f0f0f0" \
     -pointsize 18 "${OUT_DIR}/contact-sheet.png"
   echo "Wrote ${OUT_DIR}/contact-sheet.png"
 else

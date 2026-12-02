@@ -1,6 +1,7 @@
 #include "BrowserTab.h"
 #include "LifecycleManager.h"
 #include "SettingsManager.h"
+#include "Theme.h"
 #include "profiles/ProfileManager.h"
 #include "providers/Provider.h"
 #include "providers/ProviderRegistry.h"
@@ -71,7 +72,9 @@ void BrowserTab::setupUi() {
   layout->addWidget(m_stack);
 
   m_viewContainer = new QWidget(this);
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark =
+      Theme::effectiveMode(Theme::modeFromString(SettingsManager::instance()->theme())) ==
+      Theme::Mode::Dark;
   m_viewContainer->setStyleSheet(isDark ? "background-color: #161616;" : "background-color: #f8f9fa;");
   m_viewLayout = new QVBoxLayout(m_viewContainer);
   m_viewLayout->setContentsMargins(0, 0, 0, 0);
@@ -182,7 +185,9 @@ void BrowserTab::createPage() {
   m_view->setPage(m_page);
 
   // Set application-owned background natively without invasive JS injection
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark =
+      Theme::effectiveMode(Theme::modeFromString(SettingsManager::instance()->theme())) ==
+      Theme::Mode::Dark;
   const QColor bg = isDark ? QColor("#161616") : QColor("#FFFFFF");
   m_page->setBackgroundColor(bg);
 
@@ -222,7 +227,7 @@ void BrowserTab::createPage() {
           << "Dark theme:" << isDark;
 }
 
-void BrowserTab::destroyPage() {
+void BrowserTab::destroyPage(bool deferDelete) {
   if (!m_pageCreated) {
     return;
   }
@@ -234,14 +239,17 @@ void BrowserTab::destroyPage() {
   }
 
   if (m_page) {
-    m_page->disconnect();
-    m_page->deleteLater();
+    m_page->disconnect(this);
     m_page = nullptr;
   }
 
   if (m_view) {
     m_viewLayout->removeWidget(m_view);
-    m_view->deleteLater();
+    if (deferDelete) {
+      m_view->deleteLater();
+    } else {
+      delete m_view;
+    }
     m_view = nullptr;
   }
 
@@ -254,7 +262,8 @@ void BrowserTab::destroyPage() {
 }
 
 void BrowserTab::updateTheme(const QString& theme) {
-  const bool isDark = (theme == "dark");
+  const bool isDark =
+      Theme::effectiveMode(Theme::modeFromString(theme)) == Theme::Mode::Dark;
   const QColor bg = isDark ? QColor("#161616") : QColor("#FFFFFF");
   if (m_viewContainer) {
     m_viewContainer->setStyleSheet(isDark ? "background-color: #161616;" : "background-color: #f8f9fa;");
@@ -516,7 +525,7 @@ void BrowserTab::onRenderProcessTerminated(
     return;
   }
 
-  destroyPage();
+  destroyPage(true);
   setLifecycleState(LifecycleState::Loading);
 
   if (m_recoveryAttempted) {

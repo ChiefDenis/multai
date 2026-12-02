@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QEvent>
 #include <QPainter>
 
 // QDialog does not paint a stylesheet or palette background on Wayland when
@@ -14,6 +15,15 @@ public:
   }
 
 protected:
+  void changeEvent(QEvent* event) override {
+    QDialog::changeEvent(event);
+    if (event->type() == QEvent::ApplicationPaletteChange ||
+        event->type() == QEvent::ThemeChange ||
+        event->type() == QEvent::StyleChange) {
+      update();
+    }
+  }
+
   void paintEvent(QPaintEvent* event) override {
     QPainter painter(this);
     painter.fillRect(rect(), palette().color(QPalette::Window));

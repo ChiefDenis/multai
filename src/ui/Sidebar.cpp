@@ -8,6 +8,7 @@
 #include "lifecycle/BrowserTab.h"
 #include "lifecycle/TabMetadata.h"
 #include "providers/ProviderRegistry.h"
+#include "ui/Theme.h"
 #include "ui/ToolbarIcons.h"
 
 #include <QEvent>
@@ -34,6 +35,10 @@ constexpr int kProviderButtonSize = 42;
 constexpr int kProviderStripSpacing = 5;
 constexpr int kProviderStripMargin = 2;
 constexpr int kProviderStripHeight = kProviderButtonSize + 2 * kProviderStripMargin;
+
+bool isDarkTheme(const QString& theme) {
+  return Theme::effectiveMode(Theme::modeFromString(theme)) == Theme::Mode::Dark;
+}
 
 }  // namespace
 
@@ -109,6 +114,8 @@ Sidebar::Sidebar(QWidget* parent)
   , m_tabList(nullptr)
   , m_collapseButton(nullptr)
   , m_settingsButton(nullptr)
+  , m_collapsedExpandButton(nullptr)
+  , m_collapsedSettingsButton(nullptr)
   , m_sidebarWidth(kDefaultSidebarWidth)
   , m_collapsed(false) {
   setObjectName("sidebar");
@@ -272,28 +279,28 @@ void Sidebar::setupCollapsedRail() {
   bottomLayout->setSpacing(4);
   bottomLayout->setAlignment(Qt::AlignHCenter);
 
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark = isDarkTheme(SettingsManager::instance()->theme());
 
-  m_settingsButton = new QToolButton(bottomControls);
-  m_settingsButton->setObjectName("collapsedSettingsButton");
-  m_settingsButton->setFixedSize(36, 36);
-  m_settingsButton->setIcon(ToolbarIcons::settingsIcon(isDark));
-  m_settingsButton->setIconSize(QSize(20, 20));
-  m_settingsButton->setToolTip("Settings");
-  connect(m_settingsButton, &QToolButton::clicked, this, &Sidebar::settingsRequested);
-  bottomLayout->addWidget(m_settingsButton);
+  m_collapsedSettingsButton = new QToolButton(bottomControls);
+  m_collapsedSettingsButton->setObjectName("collapsedSettingsButton");
+  m_collapsedSettingsButton->setFixedSize(36, 36);
+  m_collapsedSettingsButton->setIcon(ToolbarIcons::settingsIcon(isDark));
+  m_collapsedSettingsButton->setIconSize(QSize(20, 20));
+  m_collapsedSettingsButton->setToolTip("Settings");
+  connect(m_collapsedSettingsButton, &QToolButton::clicked, this, &Sidebar::settingsRequested);
+  bottomLayout->addWidget(m_collapsedSettingsButton);
 
-  m_collapseButton = new QToolButton(bottomControls);
-  m_collapseButton->setObjectName("collapsedCollapseButton");
-  m_collapseButton->setFixedSize(36, 36);
-  m_collapseButton->setIcon(ToolbarIcons::forwardIcon(isDark));
-  m_collapseButton->setIconSize(QSize(20, 20));
-  m_collapseButton->setToolTip("Expand sidebar");
-  connect(m_collapseButton, &QToolButton::clicked, this, [this]() {
+  m_collapsedExpandButton = new QToolButton(bottomControls);
+  m_collapsedExpandButton->setObjectName("collapsedCollapseButton");
+  m_collapsedExpandButton->setFixedSize(36, 36);
+  m_collapsedExpandButton->setIcon(ToolbarIcons::forwardIcon(isDark));
+  m_collapsedExpandButton->setIconSize(QSize(20, 20));
+  m_collapsedExpandButton->setToolTip("Expand sidebar");
+  connect(m_collapsedExpandButton, &QToolButton::clicked, this, [this]() {
     setCollapsed(!m_collapsed);
     emit sidebarCollapsedChanged(m_collapsed);
   });
-  bottomLayout->addWidget(m_collapseButton);
+  bottomLayout->addWidget(m_collapsedExpandButton);
 
   railLayout->addWidget(bottomControls);
 }
@@ -406,7 +413,7 @@ void Sidebar::setupExpandedBottomSection() {
   bottomLayout->setContentsMargins(12, 8, 12, 8);
   bottomLayout->setSpacing(8);
 
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark = isDarkTheme(SettingsManager::instance()->theme());
 
   m_collapseButton = new QToolButton(bottomSection);
   m_collapseButton->setObjectName("sidebarCollapseButton");
@@ -517,7 +524,7 @@ void Sidebar::addTabRow(const QString& tabId, const QString& providerId,
   QToolButton* closeButton = new QToolButton(widget);
   closeButton->setObjectName("tabCloseButton");
   closeButton->setFixedSize(20, 20);
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
+  const bool isDark = isDarkTheme(SettingsManager::instance()->theme());
   closeButton->setIcon(ToolbarIcons::closeIcon(isDark));
   closeButton->setIconSize(QSize(10, 10));
   closeButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -757,10 +764,15 @@ void Sidebar::setCollapsed(bool collapsed) {
     setMaximumWidth(kDefaultSidebarWidth);
   }
 
-  const bool isDark = (SettingsManager::instance()->theme() == "dark");
-  m_collapseButton->setIcon(collapsed ? ToolbarIcons::forwardIcon(isDark) : ToolbarIcons::backIcon(isDark));
-  m_collapseButton->setToolTip(
-      collapsed ? tr("Expand sidebar") : tr("Collapse sidebar"));
+  const bool isDark = isDarkTheme(SettingsManager::instance()->theme());
+  if (m_collapseButton) {
+    m_collapseButton->setIcon(ToolbarIcons::backIcon(isDark));
+    m_collapseButton->setToolTip(tr("Collapse sidebar"));
+  }
+  if (m_collapsedExpandButton) {
+    m_collapsedExpandButton->setIcon(ToolbarIcons::forwardIcon(isDark));
+    m_collapsedExpandButton->setToolTip(tr("Expand sidebar"));
+  }
 
   if (m_expandedContainer) {
     m_expandedContainer->setVisible(!collapsed);
@@ -779,12 +791,18 @@ void Sidebar::setCollapsed(bool collapsed) {
 }
 
 void Sidebar::updateTheme(const QString& theme) {
-  const bool isDark = (theme == "dark");
+  const bool isDark = isDarkTheme(theme);
   if (m_collapseButton) {
-    m_collapseButton->setIcon(m_collapsed ? ToolbarIcons::forwardIcon(isDark) : ToolbarIcons::backIcon(isDark));
+    m_collapseButton->setIcon(ToolbarIcons::backIcon(isDark));
   }
   if (m_settingsButton) {
     m_settingsButton->setIcon(ToolbarIcons::settingsIcon(isDark));
+  }
+  if (m_collapsedExpandButton) {
+    m_collapsedExpandButton->setIcon(ToolbarIcons::forwardIcon(isDark));
+  }
+  if (m_collapsedSettingsButton) {
+    m_collapsedSettingsButton->setIcon(ToolbarIcons::settingsIcon(isDark));
   }
 
   ProviderRegistry* registry = ProviderRegistry::instance();

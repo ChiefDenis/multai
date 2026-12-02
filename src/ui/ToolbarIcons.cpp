@@ -13,8 +13,12 @@ QColor normalColor(bool isDark) {
   return isDark ? QColor("#E0E0E0") : QColor("#212529");
 }
 
+QColor activeColor(bool isDark) {
+  return isDark ? QColor("#FFFFFF") : QColor("#111315");
+}
+
 QColor disabledColor(bool isDark) {
-  return isDark ? QColor("#5E5C64") : QColor("#ADB5BD");
+  return isDark ? QColor("#88878C") : QColor("#6C757D");
 }
 
 QPixmap drawBackPixmap(int size, const QColor& color) {
@@ -170,6 +174,7 @@ QIcon buildIcon(Func drawFunc, bool isDark) {
   QIcon icon;
   for (int s : {16, 20, 24, 32, 48, 64}) {
     icon.addPixmap(drawFunc(s, normalColor(isDark)), QIcon::Normal);
+    icon.addPixmap(drawFunc(s, activeColor(isDark)), QIcon::Active);
     icon.addPixmap(drawFunc(s, disabledColor(isDark)), QIcon::Disabled);
   }
   return icon;

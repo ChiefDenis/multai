@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QtGlobal>
+#include "version.h"
 
 namespace {
 
@@ -140,7 +141,9 @@ bool renameTopLevel(const QString& stagingRoot, QString* error) {
 bool writeMarker(const QString& stagingRoot, const QString& legacyRoot) {
   QFile marker(stagingRoot + QLatin1Char('/') + QLatin1String(kMarkerFile));
   if (!marker.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
-  marker.write(QStringLiteral("Migrated from %1 by Multai 0.5.0\n").arg(legacyRoot).toUtf8());
+  marker.write(QStringLiteral("Migrated from %1 by Multai %2\n")
+                   .arg(legacyRoot, QString::fromLatin1(MULTAI_VERSION))
+                   .toUtf8());
   marker.close();
   QFile::setPermissions(marker.fileName(), QFile::ReadOwner | QFile::WriteOwner);
   return true;

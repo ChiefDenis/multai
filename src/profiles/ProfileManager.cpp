@@ -3,10 +3,20 @@
 #include "ProfileStorage.h"
 #include "SettingsManager.h"
 
+#include <QCoreApplication>
 #include <QRegularExpression>
+
+namespace {
+
+void cleanupProfilesPostRoutine() {
+  ProfileManager::instance()->releaseWebEngineProfiles();
+}
+
+}  // namespace
 
 ProfileManager::ProfileManager(QObject* parent)
   : QObject(parent) {
+  qAddPostRoutine(cleanupProfilesPostRoutine);
 }
 
 ProfileManager::~ProfileManager() {
@@ -140,6 +150,14 @@ bool ProfileManager::deleteProfile(Profile* profile) {
 
   delete profile;
   return true;
+}
+
+void ProfileManager::releaseWebEngineProfiles() {
+  for (Profile* profile : m_profiles) {
+    if (profile && profile->refCount() == 0) {
+      profile->releaseWebEngineProfile();
+    }
+  }
 }
 
 QString ProfileManager::accountIdFromName(const QString& name) {

@@ -1,8 +1,10 @@
 #include "Application.h"
 #include "MainWindow.h"
+#include "ProfileManager.h"
 #include <QCommandLineParser>
 #include <QCommandLineOption>
 #include <cstdio>
+#include <memory>
 
 int main(int argc, char* argv[]) {
   Application app(argc, argv);
@@ -18,9 +20,13 @@ int main(int argc, char* argv[]) {
     return 0;
   }
 
-  MainWindow* mainWindow = new MainWindow();
-  app.setMainWindow(mainWindow);
+  std::unique_ptr<MainWindow> mainWindow = std::make_unique<MainWindow>();
+  app.setMainWindow(mainWindow.get());
   mainWindow->show();
 
-  return app.exec();
+  const int exitCode = app.exec();
+  app.setMainWindow(nullptr);
+  mainWindow.reset();
+  ProfileManager::instance()->releaseWebEngineProfiles();
+  return exitCode;
 }

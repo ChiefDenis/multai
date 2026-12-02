@@ -81,7 +81,7 @@ private:
   void showError(const QString& title, const QString& message);
   void hideError();
   void createPage();
-  void destroyPage();
+  void destroyPage(bool deferDelete = false);
   void setQtLifecycleState(QWebEnginePage::LifecycleState state);
   void setLifecycleState(LifecycleState state);
   void scheduleFreeze();

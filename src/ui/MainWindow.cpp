@@ -10,6 +10,7 @@
 #include "SettingsManager.h"
 #include "Sidebar.h"
 #include "Theme.h"
+#include "ThemedMessageBox.h"
 #include "BrowserWorkspace.h"
 #include "lifecycle/BrowserTab.h"
 #include "lifecycle/TabMetadata.h"
@@ -22,11 +23,12 @@
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QStyleHints>
 
 MainWindow::MainWindow(QWidget* parent)
   : QMainWindow(parent)
@@ -39,6 +41,7 @@ MainWindow::MainWindow(QWidget* parent)
   , m_statusBadgeLabel(nullptr)
   , m_tabCounter(0)
   , m_restoringSession(false)
+  , m_shuttingDown(false)
   , m_currentTab(nullptr) {
   setWindowTitle("Multai");
   setWindowIcon(QIcon::fromTheme(AppIdentity::kIconName, QIcon(AppIdentity::kIconResource)));
@@ -53,14 +56,23 @@ MainWindow::MainWindow(QWidget* parent)
 
   connect(SettingsManager::instance(), &SettingsManager::settingChanged, this,
           [this](const QString& key) {
-            if (key == "theme") {
+            if (key == "appearance/theme" || key == "theme") {
               applyTheme();
             }
           });
 
+  connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this]() {
+    if (SettingsManager::instance()->theme() == "system") {
+      applyTheme();
+    }
+  });
+
   connect(qApp, &QCoreApplication::aboutToQuit, this, [this]() {
-    saveSidebarState();
-    saveSession();
+    if (!m_shuttingDown) {
+      saveSidebarState();
+      saveSession();
+      m_shuttingDown = true;
+    }
   });
 
   restoreSidebarState();
@@ -282,7 +294,7 @@ void MainWindow::restoreTabs() {
 }
 
 void MainWindow::saveSession() {
-  if (m_restoringSession || !m_workspace) {
+  if (m_restoringSession || m_shuttingDown || !m_workspace) {
     return;
   }
 
@@ -370,6 +382,14 @@ QString MainWindow::nextTabId() {
 void MainWindow::closeEvent(QCloseEvent* event) {
   saveSidebarState();
   saveSession();
+  m_shuttingDown = true;
+  if (m_workspace) {
+    for (const QString& tabId : m_workspace->tabIds()) {
+      if (BrowserTab* tab = m_workspace->tabById(tabId)) {
+        tab->closeTab();
+      }
+    }
+  }
   QMainWindow::closeEvent(event);
 }
 
@@ -624,13 +644,16 @@ void MainWindow::onSettings() {
   }
 }
 
+QString MainWindow::aboutDialogText() {
+  return QString("<b>Multai %1</b><br><br>"
+                 "A resource-conscious, multi-provider AI desktop application.<br>"
+                 "Provider web interfaces are embedded with Qt WebEngine.<br><br>"
+                 "<a href=\"https://github.com/ChiefDenis/\">GitHub</a>")
+      .arg(QApplication::applicationVersion());
+}
+
 void MainWindow::onAbout() {
-  QMessageBox::about(this, "About Multai",
-                     QString("<b>Multai %1</b><br><br>"
-                             "A resource-conscious, multi-provider AI desktop application.<br>"
-                             "Provider web interfaces are embedded with Qt WebEngine.<br><br>"
-                             "<a href=\"https://github.com/ChiefDenis/\">GitHub</a>")
-                         .arg(QApplication::applicationVersion()));
+  ThemedMessageBox::about(this, "About Multai", aboutDialogText());
 }
 
 void MainWindow::onQuit() {
